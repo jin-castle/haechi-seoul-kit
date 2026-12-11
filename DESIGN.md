@@ -25,8 +25,10 @@ Warm cream pages carry a low-contrast mulberry-fiber texture. The hero mounts th
 
 ## Welcome animation
 
-The homepage opens with a short paper-theater scene. Haechi wears the black gat, orange mane, and mustard backpack from the supplied character sheet. Haechi holds the fan closed for a beat, tilts it back, then flicks it open from the brass pin at the paw. The ribs spread in an arc to reveal the same Seoul alley used on the homepage. Haechi retreats into the picture and the painting fills the screen before the guide opens. The scene uses the existing paper palette, Korean greeting, and floral lattice.
+The homepage opens with a short paper-theater scene. Haechi wears the black gat, orange mane, and mustard backpack from the supplied character sheet. Haechi holds the fan closed for a beat, tilts it back, then flicks it open from the brass pin at the paw. The ribs spread in an arc to reveal the same Seoul alley used on the homepage. Haechi lowers the paw, turns right, and walks into the picture with alternating footfalls. The paper edge clips the walking layer as Haechi enters. The painting fills the screen before the guide opens.
 
-The welcome appears once per browsing session on the homepage. Skip intro is available throughout, Escape closes the scene, and the homepage footer can replay it. Deep links and reduced-motion visitors go directly to the guide. Playback lasts about three and a half seconds and uses no audio.
+The welcome appears once per browsing session on the homepage. Skip intro is available throughout, Escape closes the scene, and the homepage footer can replay it. Deep links and reduced-motion visitors go directly to the guide. Playback lasts just over four seconds and uses no audio.
 
 The mascot asset was made with built-in ImageGen. The supplied model sheet guided the prompt for a single front three-quarter, full-body character with a gentle smile, unobstructed gat and an outstretched paw at chest height. The background is transparent so the unfolding fan can move independently.
+
+The walking poses were made with built-in ImageGen using the welcome mascot and the supplied model sheet as references. The prompt asked for six full-body poses on a transparent 3-by-2 sheet with consistent scale, lighting, clothing, and materials. The poses show a lowered paw, a right-facing profile, and four rear three-quarter steps with alternating foot positions. The six poses are packed into one transparent WebP strip.

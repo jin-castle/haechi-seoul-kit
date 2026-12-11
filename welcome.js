@@ -3,7 +3,10 @@ window.createHaechiWelcome = function (main) {
   const replay = document.getElementById("welcome-replay");
   if (typeof dialog.showModal !== "function") return () => {};
 
-  const mascot = dialog.querySelector(".welcome-haechi");
+  const artwork = [
+    [dialog.querySelector(".welcome-haechi"), "assets/welcome-haechi.webp"],
+    [dialog.querySelector(".welcome-walk-frames"), "assets/welcome-haechi-walk.webp"],
+  ];
   const portal = dialog.querySelector(".welcome-portal");
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   const seenKey = "haechi_welcome_seen";
@@ -24,17 +27,19 @@ window.createHaechiWelcome = function (main) {
   async function play(focusTarget) {
     if (motion.matches || dialog.open) return;
     const pending = ++request;
-    if (!mascot.getAttribute("src")) mascot.src = "assets/welcome-haechi.webp";
     try {
-      await mascot.decode();
+      await Promise.all(artwork.map(([image, path]) => {
+        if (!image.getAttribute("src")) image.src = path;
+        return image.decode();
+      }));
     } catch {
-      mascot.removeAttribute("src");
+      artwork.forEach(([image]) => image.removeAttribute("src"));
       return;
     }
     if (request !== pending || motion.matches || !home) return;
     returnFocus = focusTarget;
     dialog.showModal();
-    fallbackTimer = setTimeout(() => dialog.close(), 4000);
+    fallbackTimer = setTimeout(() => dialog.close(), 4700);
     try {
       sessionStorage.setItem(seenKey, "1");
     } catch {

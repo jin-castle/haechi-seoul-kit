@@ -18,7 +18,8 @@
 }
 
 .welcome {
-  --welcome-length: 3500ms;
+  --welcome-length: 4200ms;
+  --welcome-flick-length: 3500ms;
   --alley: url("assets/seoul-alley.webp");
   --fan-edge: 1% 76%, 2% 63%, 6% 49%, 12% 37%, 20% 26%, 29% 17%, 39% 11%, 50% 9%,
     61% 11%, 71% 17%, 80% 26%, 88% 37%, 94% 49%, 98% 63%, 99% 76%;
@@ -92,6 +93,9 @@ html:has(.welcome[open]) { overflow: hidden; }
 }
 
 .welcome-stage {
+  --walk-start-left: 33%;
+  --walk-start-width: 38%;
+  --paper-edge: 55%;
   position: relative;
   width: 100%;
   aspect-ratio: 1.64;
@@ -178,6 +182,42 @@ html:has(.welcome[open]) { overflow: hidden; }
   filter: drop-shadow(0 .4rem .4rem #68451f24);
 }
 
+.welcome-walk-path {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  visibility: hidden;
+}
+
+.welcome-walker {
+  position: absolute;
+  left: var(--walk-start-left);
+  top: 90%;
+  width: var(--walk-start-width);
+  aspect-ratio: 1;
+  translate: -50% -95%;
+  overflow: hidden;
+}
+
+.welcome-walker::before {
+  position: absolute;
+  top: 90%;
+  left: 35%;
+  width: 45%;
+  height: 10%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #5b402a42, transparent 68%);
+  content: "";
+}
+
+.welcome-walk-frames {
+  position: relative;
+  display: block;
+  width: 600%;
+  max-width: none;
+  height: auto;
+}
+
 .welcome-hinge {
   position: absolute;
   z-index: 2;
@@ -210,11 +250,14 @@ html:has(.welcome[open]) { overflow: hidden; }
 }
 
 .welcome[open] .welcome-screen { animation: welcome-exit var(--welcome-length) linear both; }
-.welcome[open] .welcome-fan { animation: welcome-flick var(--welcome-length) both; }
-.welcome[open] .welcome-fan-paper { animation: welcome-unfold var(--welcome-length) both; }
-.welcome[open] .welcome-fan-guard { animation: welcome-guard var(--welcome-length) both; }
-.welcome[open] .welcome-haechi { animation: welcome-enter-painting var(--welcome-length) both; }
-.welcome[open] .welcome-hinge { animation: welcome-release var(--welcome-length) both; }
+.welcome[open] .welcome-fan { animation: welcome-flick var(--welcome-flick-length) both; }
+.welcome[open] .welcome-fan-paper { animation: welcome-unfold var(--welcome-flick-length) both; }
+.welcome[open] .welcome-fan-guard { animation: welcome-guard var(--welcome-flick-length) both; }
+.welcome[open] .welcome-haechi { animation: welcome-greet var(--welcome-flick-length) both; }
+.welcome[open] .welcome-walk-path { animation: welcome-paper-edge var(--welcome-length) step-end both; }
+.welcome[open] .welcome-walker { animation: welcome-walk var(--welcome-length) linear both; }
+.welcome[open] .welcome-walk-frames { animation: welcome-steps var(--welcome-length) step-end both; }
+.welcome[open] .welcome-hinge { animation: welcome-release var(--welcome-flick-length) both; }
 .welcome[open] .welcome-portal { animation: welcome-through-painting var(--welcome-length) both; }
 
 @keyframes welcome-flick {
@@ -236,14 +279,40 @@ html:has(.welcome[open]) { overflow: hidden; }
   24%, 100% { opacity: 0; }
 }
 
-@keyframes welcome-enter-painting {
-  0%, 14% { transform: rotate(0) scale(1); opacity: 1; }
+@keyframes welcome-greet {
+  0%, 14% { transform: rotate(0) scale(1); }
   20% { transform: rotate(4deg) scale(.99); }
   26% { transform: rotate(-5deg) scale(1.02); }
-  35% { transform: rotate(0) scale(1); }
-  45% { transform: translate(0, 0) rotate(0) scale(1); animation-timing-function: cubic-bezier(.22, .55, .45, 1); }
-  70% { transform: translate(20%, -39%) rotate(13deg) scale(.22); opacity: 1; }
-  77%, 100% { transform: translate(22%, -39%) rotate(8deg) scale(.08); opacity: 0; }
+  35%, 100% { transform: rotate(0) scale(1); }
+  44% { opacity: 1; animation-timing-function: step-end; }
+  45%, 100% { opacity: 0; }
+}
+
+@keyframes welcome-paper-edge {
+  0% { visibility: hidden; clip-path: inset(0); }
+  37.5% { visibility: visible; clip-path: inset(0); }
+  71%, 100% { visibility: visible; clip-path: inset(0 0 calc(100% - var(--paper-edge)) 0); }
+}
+
+@keyframes welcome-walk {
+  0%, 39% { left: var(--walk-start-left); top: 90%; width: var(--walk-start-width); }
+  44% { left: 37%; top: 90%; width: var(--walk-start-width); }
+  50% { left: 43%; top: 87%; width: 34%; }
+  57% { left: 49%; top: 78%; width: 27%; }
+  64% { left: 52%; top: 66%; width: 21%; }
+  70% { left: 54%; top: var(--paper-edge); width: 15.5%; }
+  76% { left: 56%; top: 47%; width: 11.5%; opacity: 1; }
+  84%, 100% { left: 58%; top: 40%; width: 7%; opacity: 0; }
+}
+
+/* The image strip has six equal cells. Each step holds one pose. */
+@keyframes welcome-steps {
+  0% { transform: translateX(0); }
+  42.5% { transform: translateX(-16.6667%); }
+  47%, 61%, 75% { transform: translateX(-33.3333%); }
+  50.5%, 64.5%, 78.5% { transform: translateX(-50%); }
+  54%, 68%, 82% { transform: translateX(-66.6667%); }
+  57.5%, 71.5%, 85.5%, 100% { transform: translateX(-83.3333%); }
 }
 
 @keyframes welcome-release {
@@ -252,9 +321,9 @@ html:has(.welcome[open]) { overflow: hidden; }
 }
 
 @keyframes welcome-through-painting {
-  0%, 65% { opacity: 0; clip-path: circle(4% at 55% 43%); transform: scale(1.1); }
-  74% { opacity: 1; clip-path: circle(13% at 55% 43%); }
-  94%, 100% { opacity: 1; clip-path: circle(110% at 55% 43%); transform: scale(1); }
+  0%, 74% { opacity: 0; clip-path: circle(4% at 55% 43%); transform: scale(1.1); }
+  82% { opacity: 1; clip-path: circle(13% at 55% 43%); }
+  96%, 100% { opacity: 1; clip-path: circle(110% at 55% 43%); transform: scale(1); }
 }
 
 @keyframes welcome-exit {
@@ -271,7 +340,12 @@ html:has(.welcome[open]) { overflow: hidden; }
 }
 
 @media (max-width: 740px) and (orientation: portrait) {
-  .welcome-stage { aspect-ratio: 1.27; }
+  .welcome-stage {
+    --walk-start-left: 30%;
+    --walk-start-width: 45%;
+    --paper-edge: 58%;
+    aspect-ratio: 1.27;
+  }
   .welcome-fan { inset: 1% 10% 29.5% 5%; }
   .welcome-haechi { left: 12%; width: 40%; }
   .welcome-hinge { top: 67.7%; left: 47.5%; }
