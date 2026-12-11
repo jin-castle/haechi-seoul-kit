@@ -1,359 +1,313 @@
 (function () {
-  const cfg = window.HAECHI_CONFIG || {};
-  const guides = window.HAECHI_GUIDES || [];
+  const cfg = window.HAECHI_CONFIG;
+  const guides = window.HAECHI_GUIDES;
   const root = document.getElementById("app-root");
-  const toastEl = document.getElementById("toast");
-
-  const CHECKLIST_STORAGE_KEY = "haechi_seoul_kit_checks_v1";
+  const toast = document.getElementById("toast");
+  const share = document.getElementById("share-btn");
+  const updateWelcome = window.createHaechiWelcome?.(root);
+  const pageTitle = document.title;
+  const storageKey = "haechi_seoul_kit_checks_v1";
+  const categories = [
+    ["all", "Everything"],
+    ["essentials", "First day"],
+    ["seasons", "Through the seasons"],
+    ["culture", "Around town"]
+  ];
+  const firstDay = [
+    ["seoul", "I just landed", "Pick a ride from the airport and find your way with your bags."],
+    ["hotel", "I need somewhere to stay", "Compare Hongdae and Myeongdong before you book."],
+    ["card", "I’m taking the subway", "Work out which card to use for today’s ride."]
+  ];
+  let activeGuide;
   let currentCategory = "all";
   let currentQuery = "";
-  let toastTimer = null;
+  let toastTimer;
 
-  function escapeHtml(str) {
-    return String(str)
+  function escapeHtml(value) {
+    return String(value)
       .replace(/&/g, "&amp;")
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;");
   }
 
-  function showToast(msg) {
-    toastEl.textContent = msg;
-    toastEl.classList.add("show");
-    if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2000);
+  function showToast(message) {
+    toast.textContent = message;
+    toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove("show"), 2600);
   }
 
-  async function copyText(text, label) {
+  async function copyText(text, message) {
     try {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        await navigator.clipboard.writeText(text);
-      } else {
-        throw new Error("no clipboard API");
-      }
+      await navigator.clipboard.writeText(text);
     } catch {
-      const ta = document.createElement("textarea");
-      ta.value = text;
-      ta.style.position = "fixed";
-      ta.style.opacity = "0";
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand("copy");
-      document.body.removeChild(ta);
+      const lastFocus = document.activeElement;
+      const field = document.createElement("textarea");
+      field.value = text;
+      field.readOnly = true;
+      field.className = "clipboard-fallback";
+      document.body.appendChild(field);
+      let copied = false;
+      try {
+        field.select();
+        copied = document.execCommand("copy");
+      } catch {
+        // Some embedded browsers block both clipboard methods.
+      } finally {
+        field.remove();
+        lastFocus?.focus({ preventScroll: true });
+      }
+      if (!copied) {
+        showToast("Copy is unavailable in this browser.");
+        return;
+      }
     }
-    showToast(label || `Copied: ${text}`);
+    showToast(message);
   }
 
   function loadChecks() {
     try {
-      return JSON.parse(localStorage.getItem(CHECKLIST_STORAGE_KEY) || "{}");
+      const value = JSON.parse(localStorage.getItem(storageKey));
+      return value && typeof value === "object" && !Array.isArray(value) ? value : {};
     } catch {
       return {};
     }
   }
 
-  function saveChecks(map) {
-    try {
-      localStorage.setItem(CHECKLIST_STORAGE_KEY, JSON.stringify(map));
-    } catch {
-      // ignore storage failure in private browsing
-    }
-  }
-
-  function resolveRouteSlug() {
-    const hash = (window.location.hash || "").replace(/^#\/?/, "").trim().toLowerCase();
-    if (hash) return hash;
-    const params = new URLSearchParams(window.location.search);
-    const k = (params.get("k") || params.get("keyword") || "").trim().toLowerCase();
-    return k;
-  }
-
-  function findGuide(slugOrKw) {
-    if (!slugOrKw) return null;
-    return guides.find(
-      (g) => g.slug === slugOrKw || g.keyword.toLowerCase() === slugOrKw || g.epId === slugOrKw
-    );
-  }
-
-  function naverSearchUrl(query) {
-    return "https://map.naver.com/p/search/" + encodeURIComponent(query);
-  }
-
-  function initHeaderAndFooter() {
-    const brandNameEl = document.getElementById("brand-name");
-    const taglineEl = document.getElementById("brand-tagline");
-    const discEl = document.getElementById("disclosure-text");
-    if (cfg.brandName) brandNameEl.textContent = cfg.brandName;
-    if (cfg.tagline) taglineEl.textContent = cfg.tagline;
-    if (cfg.disclosure) discEl.textContent = cfg.disclosure;
-
-    const socialContainer = document.getElementById("social-links");
-    const socials = cfg.socials || {};
-    const links = [
-      { label: "YouTube Shorts", url: socials.youtube },
-      { label: "TikTok", url: socials.tiktok },
-      { label: "Instagram Reels", url: socials.instagram },
-    ].filter((s) => s.url);
-
-    socialContainer.innerHTML = links
-      .map(
-        (s) =>
-          `<a class="social-pill" href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(
-            s.label
-          )}</a>`
-      )
-      .join("");
-
-    document.getElementById("share-btn").addEventListener("click", () => {
-      copyText(window.location.href, "Link copied! Send or bookmark it");
+  function renderResults() {
+    const query = currentQuery.toLowerCase().replace(/^#/, "").trim();
+    const results = guides.filter((guide) => {
+      const fields = [guide.keyword, guide.title, guide.subtitle, guide.note, ...guide.quickSummary, ...guide.places.flat(), ...guide.phrases.flat()];
+      return (currentCategory === "all" || guide.category === currentCategory)
+        && (!query || fields.some((field) => typeof field === "string" && field.toLowerCase().includes(query)));
     });
+    const list = document.getElementById("guide-results");
+    list.innerHTML = results.map((guide) => `
+      <li>
+        <a class="guide-entry" href="#${guide.slug}">
+          <div><h3>${escapeHtml(guide.title)}</h3><p>${escapeHtml(guide.subtitle)}</p></div>
+          <span class="entry-keyword">#${guide.keyword}</span>
+          <span class="arrow" aria-hidden="true">↗</span>
+        </a>
+      </li>`).join("");
+    list.hidden = results.length === 0;
+    document.getElementById("empty-results").hidden = results.length > 0;
+    document.getElementById("results-count").textContent = `${results.length} ${results.length === 1 ? "guide" : "guides"}`;
   }
 
-  function renderHub() {
-    const essentialsBar = [
-      { key: "klook_esim", short: "5G Korea eSIM", sub: "Naver Map Ready" },
-      { key: "trip_hotels", short: "4★+ Clean Hotels", sub: "Motel-Free" },
-      { key: "klook_arex", short: "AREX & Luggage", sub: "Skip B7 Stairs" },
-    ]
-      .map((item) => {
-        const aff = (cfg.affiliates || {})[item.key];
-        if (!aff) return "";
-        return `<a class="mini-cta" href="${escapeHtml(aff.url)}" target="_blank" rel="noopener noreferrer">
-          <span>${escapeHtml(item.short)}</span>
-          <small>${escapeHtml(item.sub)} ↗</small>
-        </a>`;
-      })
-      .join("");
-
-    const counts = {
-      all: guides.length,
-      essentials: guides.filter((g) => g.category === "essentials").length,
-      seasons: guides.filter((g) => g.category === "seasons").length,
-      culture: guides.filter((g) => g.category === "culture").length,
-    };
-
-    const tabs = [
-      { id: "all", label: `All (${counts.all})` },
-      { id: "essentials", label: `Survival (${counts.essentials})` },
-      { id: "seasons", label: `4 Seasons (${counts.seasons})` },
-      { id: "culture", label: `Culture & Hacks (${counts.culture})` },
-    ];
-
-    const filtered = guides.filter((g) => {
-      const catOk = currentCategory === "all" || g.category === currentCategory;
-      if (!catOk) return false;
-      if (!currentQuery) return true;
-      const q = currentQuery.toLowerCase();
-      return (
-        g.keyword.toLowerCase().includes(q) ||
-        g.title.toLowerCase().includes(q) ||
-        g.subtitle.toLowerCase().includes(q) ||
-        g.koreanCopyChips.some((c) => c.toLowerCase().includes(q))
-      );
-    });
-
-    const cardsHtml = filtered.length
-      ? filtered
-          .map(
-            (g) => `
-          <a class="guide-card" href="#${escapeHtml(g.slug)}" style="border-top: 3px solid ${escapeHtml(g.accent)}">
-            <div class="guide-cover-wrap">
-              <img class="guide-cover" src="${escapeHtml(g.cover)}" alt="${escapeHtml(g.title)}" loading="lazy" />
-              <span class="kw-pill">#${escapeHtml(g.keyword)}</span>
-            </div>
-            <div class="guide-card-body">
-              <div class="guide-badge" style="color: ${escapeHtml(g.accent)}">${escapeHtml(g.badge)}</div>
-              <div class="guide-card-title">${escapeHtml(g.title)}</div>
-            </div>
-          </a>`
-          )
-          .join("")
-      : `<div class="empty-state">No guide matched "${escapeHtml(currentQuery)}". Try SEOUL, WINTER, BOOKBAR, or CVS.</div>`;
-
+  function renderHome() {
     root.innerHTML = `
-      <section class="essentials-strip">
-        <div class="essentials-title">⚡ Quick 2026 Essentials</div>
-        <div class="essentials-links">${essentialsBar}</div>
+      <section class="postcard" aria-labelledby="welcome-title">
+        <div class="postcard-copy">
+          <p class="greeting" lang="ko">서울에 온 걸 환영해요</p>
+          <h1 id="welcome-title">Seoul, one<br class="hero-break" /> alley at a time.</h1>
+          <p>Get to your door, leave your bags, and find something good to eat. We can figure out the rest after that.</p>
+          <a class="button button-leaf" href="#first-day">Start with your first day <span aria-hidden="true">↓</span></a>
+        </div>
+        <figure class="postcard-art">
+          <img src="assets/seoul-alley.webp"
+               srcset="assets/seoul-alley-small.webp 768w, assets/seoul-alley.webp 1536w"
+               sizes="(max-width: 740px) 94vw, 660px" width="1536" height="1024"
+               fetchpriority="high"
+               alt="Sunlight on a quiet hanok alley, with Namsan Seoul Tower in the distance." />
+        </figure>
       </section>
 
-      <div class="search-wrap">
-        <input
-          id="hub-search"
-          type="search"
-          class="search-input"
-          placeholder="Search keyword (SEOUL, WINTER, BOOKBAR, CVS...)"
-          value="${escapeHtml(currentQuery)}"
-        />
-      </div>
-
-      <div class="filter-tabs">
-        ${tabs
-          .map(
-            (t) =>
-              `<button type="button" class="tab-btn ${
-                currentCategory === t.id ? "active" : ""
-              }" data-cat="${escapeHtml(t.id)}">${escapeHtml(t.label)}</button>`
-          )
-          .join("")}
-      </div>
-
-      <section class="guides-grid">${cardsHtml}</section>
-    `;
-
-    const searchInput = document.getElementById("hub-search");
-    searchInput.addEventListener("input", (e) => {
-      currentQuery = e.target.value;
-      renderHub();
-      const el = document.getElementById("hub-search");
-      if (el) {
-        el.focus();
-        el.setSelectionRange(currentQuery.length, currentQuery.length);
-      }
-    });
-
-    root.querySelectorAll(".tab-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        currentCategory = btn.getAttribute("data-cat");
-        renderHub();
-      });
-    });
-  }
-
-  function renderDetail(guide) {
-    const checks = loadChecks();
-    const checkedMap = checks[guide.slug] || {};
-
-    const pinsHtml = guide.naverPins
-      .map(
-        (pin) => `
-      <div class="pin-item">
-        <div class="pin-top">
-          <div class="pin-name">${escapeHtml(pin.nameEn)}</div>
+      <section class="first-day" id="first-day" aria-labelledby="first-day-title">
+        <div class="section-intro">
+          <h2 id="first-day-title" tabindex="-1">First day in Seoul</h2>
+          <p>Start wherever you are.</p>
         </div>
-        <div class="pin-area">${escapeHtml(pin.area)} · ${escapeHtml(pin.nameKr)}</div>
-        <div class="pin-note">${escapeHtml(pin.note)}</div>
-        <div class="pin-actions">
-          <a class="btn-naver" href="${escapeHtml(naverSearchUrl(pin.naverQuery))}" target="_blank" rel="noopener noreferrer">
-            📍 Open in Naver Map
-          </a>
-          <button type="button" class="btn-copy-kr" data-copy="${escapeHtml(pin.nameKr)}">
-            📋 Copy Korean
-          </button>
-        </div>
-      </div>`
-      )
-      .join("");
-
-    const chipsHtml = guide.koreanCopyChips
-      .map(
-        (kr) => `
-      <button type="button" class="copy-chip" data-copy="${escapeHtml(kr)}">
-        ${escapeHtml(kr)} <span>Copy</span>
-      </button>`
-      )
-      .join("");
-
-    const checklistHtml = guide.checklist
-      .map((item, idx) => {
-        const isChecked = Boolean(checkedMap[idx]);
-        return `
-        <label class="check-row ${isChecked ? "checked" : ""}">
-          <input type="checkbox" data-check-idx="${idx}" ${isChecked ? "checked" : ""} />
-          <span>${escapeHtml(item)}</span>
-        </label>`;
-      })
-      .join("");
-
-    const affHtml = (guide.affiliateKeys || [])
-      .map((key) => {
-        const aff = (cfg.affiliates || {})[key];
-        if (!aff) return "";
-        return `
-        <a class="aff-card" href="${escapeHtml(aff.url)}" target="_blank" rel="noopener noreferrer">
-          <div class="aff-left">
-            <span class="aff-provider">${escapeHtml(aff.provider)} · ${escapeHtml(aff.badge)}</span>
-            <div class="aff-label">${escapeHtml(aff.label)}</div>
-          </div>
-          <span class="aff-arrow">Open ↗</span>
-        </a>`;
-      })
-      .join("");
-
-    root.innerHTML = `
-      <div class="detail-nav">
-        <a class="back-btn" href="#/">← All 13 Seoul Guides</a>
-        <span class="detail-kw-badge">Keyword: ${escapeHtml(guide.keyword)}</span>
-      </div>
-
-      <section class="detail-hero" style="border-left: 5px solid ${escapeHtml(guide.accent)}">
-        <img class="detail-thumb" src="${escapeHtml(guide.cover)}" alt="${escapeHtml(guide.title)}" />
-        <div class="detail-meta">
-          <div class="guide-badge" style="color: ${escapeHtml(guide.accent)}">${escapeHtml(guide.badge)}</div>
-          <h2>${escapeHtml(guide.title)}</h2>
-          <p>${escapeHtml(guide.subtitle)}</p>
-        </div>
-      </section>
-
-      <section class="section-card">
-        <div class="section-heading">⚡ Quick Takeaways</div>
-        <ul class="summary-list">
-          ${guide.quickSummary.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}
+        <ul class="first-day-links">
+          ${firstDay.map(([slug, title, description]) => `
+            <li><a href="#${slug}" class="arrival-link">
+              <h3>${title}</h3>
+              <p>${description}</p>
+              <span class="arrow" aria-hidden="true">↗</span>
+            </a></li>`).join("")}
         </ul>
       </section>
 
-      <section class="section-card">
-        <div class="section-heading">📍 Verified Naver Map Pins</div>
-        <div class="pins-list">${pinsHtml}</div>
+      <section class="walk-note" aria-labelledby="walk-title">
+        <div class="walk-copy">
+          <p class="greeting" lang="ko">한 바퀴 걸을까요?</p>
+          <h2 id="walk-title">Meet me by the palace wall</h2>
+          <p>Start at the gate of Deoksugung and follow the stone wall toward Jeongdong. If you see a café you like, stop. The rest of the walk will be there when you come out.</p>
+          <a class="text-link" href="#autumn">Take the walk <span aria-hidden="true">↗</span></a>
+        </div>
+        <img class="walk-fan" src="assets/hapjukseon.webp" width="650" height="325" alt="Hapjukseon, a Korean folding fan with bamboo ribs and painted hanji paper." loading="lazy" />
       </section>
 
-      <section class="section-card">
-        <div class="section-heading">📋 1-Tap Korean Search & Order Phrases</div>
-        <div class="chips-wrap">${chipsHtml}</div>
-      </section>
+      <section class="guide-index" id="guides" aria-labelledby="index-title">
+        <div class="section-intro">
+          <h2 id="index-title" tabindex="-1">Find a guide</h2>
+          <p>Search by place, plan, or the keyword from a video.</p>
+        </div>
+        <label class="visually-hidden" for="hub-search">Search guides</label>
+        <input class="search-input" id="hub-search" type="search" placeholder="Try Seongsu, winter, or #CVS" value="${escapeHtml(currentQuery)}" />
+        <div class="filters" role="group" aria-label="Guide category">
+          ${categories.map(([id, label]) => `
+            <button type="button" class="button filter" data-category="${id}" aria-pressed="${currentCategory === id}">${label}</button>`).join("")}
+        </div>
+        <p class="visually-hidden" id="results-count" role="status"></p>
+        <ul class="guide-results" id="guide-results"></ul>
+        <p class="empty-state" id="empty-results" hidden>No guides here yet. Try a different search or choose Everything.</p>
+      </section>`;
 
-      <section class="section-card">
-        <div class="section-heading">✅ Traveler Checklist (Saved on Phone)</div>
-        <div class="checklist-items">${checklistHtml}</div>
-      </section>
-
-      <section class="section-card">
-        <div class="section-heading">🎟️ Helpful Shortcuts & Bookings</div>
-        <div class="aff-list">${affHtml}</div>
-      </section>
-    `;
-
-    root.querySelectorAll("[data-copy]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const txt = btn.getAttribute("data-copy");
-        copyText(txt, `Copied "${txt}" for Naver Map!`);
-      });
+    const searchInput = document.getElementById("hub-search");
+    searchInput.addEventListener("input", () => {
+      currentQuery = searchInput.value;
+      renderResults();
     });
-
-    root.querySelectorAll("[data-check-idx]").forEach((box) => {
-      box.addEventListener("change", () => {
-        const idx = box.getAttribute("data-check-idx");
-        const nextChecks = loadChecks();
-        nextChecks[guide.slug] = nextChecks[guide.slug] || {};
-        nextChecks[guide.slug][idx] = box.checked;
-        saveChecks(nextChecks);
-        box.closest(".check-row").classList.toggle("checked", box.checked);
+    root.querySelector(".filters").addEventListener("click", (event) => {
+      const button = event.target.closest("[data-category]");
+      if (!button) return;
+      currentCategory = button.dataset.category;
+      root.querySelectorAll("[data-category]").forEach((tab) => {
+        tab.setAttribute("aria-pressed", String(tab === button));
       });
+      renderResults();
     });
-
-    window.scrollTo({ top: 0, behavior: "instant" });
+    renderResults();
   }
 
-  function route() {
-    const slug = resolveRouteSlug();
-    const match = findGuide(slug);
-    if (match) {
-      renderDetail(match);
-    } else {
-      renderHub();
+  function externalLink(url, label, className = "text-link") {
+    return `<a class="${className}" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(label)} <span aria-hidden="true">↗</span></a>`;
+  }
+
+  function renderDetail(guide) {
+    const checks = loadChecks()[guide.slug] || {};
+    const affiliateLinks = guide.affiliateKeys.map((key) => cfg.affiliates[key]).filter(Boolean);
+    const category = categories.find(([id]) => id === guide.category)[1];
+    const next = guides.filter((item) => item.category === guide.category && item !== guide).slice(0, 2);
+    root.innerHTML = `
+      <article class="detail">
+        <a href="#guides" class="back-link text-link"><span aria-hidden="true">←</span> All guides</a>
+        <header class="detail-hero">
+          <p class="detail-context">${category} <span aria-hidden="true">·</span> #${guide.keyword}</p>
+          <h1 tabindex="-1">${escapeHtml(guide.title)}</h1>
+          <p class="detail-subtitle">${escapeHtml(guide.subtitle)}</p>
+          <p class="friend-note">${escapeHtml(guide.note)}</p>
+        </header>
+
+        <section class="detail-section" aria-labelledby="plan-title">
+          <h2 id="plan-title">Here’s what I’d do</h2>
+          <ul class="plan-list">${guide.quickSummary.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}</ul>
+        </section>
+
+        <section class="detail-section phrase-section" aria-labelledby="phrase-title">
+          <h2 id="phrase-title">Show this on your phone</h2>
+          <ul class="phrases">
+            ${guide.phrases.map(([ko, en]) => `
+              <li class="phrase-row">
+                <div><p class="phrase-ko" lang="ko">${escapeHtml(ko)}</p><p>${escapeHtml(en)}</p></div>
+                <button class="button button-quiet" type="button" data-copy="${escapeHtml(ko)}" aria-label="Copy Korean for ${escapeHtml(en)}">Copy</button>
+              </li>`).join("")}
+          </ul>
+        </section>
+
+        <section class="detail-section" aria-labelledby="places-title">
+          <h2 id="places-title">Put it on your map</h2>
+          <ul class="places">
+            ${guide.places.map(([name, ko, note, search]) => `
+              <li class="place">
+                <h3>${escapeHtml(name)}</h3>
+                <p class="place-ko" lang="ko">${escapeHtml(ko)}</p>
+                <p>${escapeHtml(note)}</p>
+                <div class="place-actions">
+                  ${externalLink("https://map.naver.com/p/search/" + encodeURIComponent(ko), search ? "Search Naver Map" : "Open in Naver Map", "button button-leaf")}
+                  <button class="button button-quiet" type="button" data-copy="${escapeHtml(ko)}" aria-label="Copy Korean for ${escapeHtml(name)}">Copy Korean</button>
+                </div>
+              </li>`).join("")}
+          </ul>
+        </section>
+
+        <section class="detail-section" aria-labelledby="check-title">
+          <h2 id="check-title">Before you go</h2>
+          <ul class="checklist">
+            ${guide.checklist.map((item, index) => `
+              <li><label class="check-row">
+                <input type="checkbox" data-check-index="${index}" ${checks[index] ? "checked" : ""} />
+                <span>${escapeHtml(item)}</span>
+              </label></li>`).join("")}
+          </ul>
+        </section>
+
+        ${guide.refs?.length ? `<section class="detail-section source-section" aria-labelledby="source-title">
+          <h2 id="source-title">Check before setting out</h2>
+          <ul>${guide.refs.map(([label, url]) => `<li>${externalLink(url, label)}</li>`).join("")}</ul>
+        </section>` : ""}
+
+        ${affiliateLinks.length ? `<details class="booking">
+          <summary>Optional booking links</summary>
+          <p>${escapeHtml(cfg.disclosure)}</p>
+          <ul>${affiliateLinks.map((link) => `<li>${externalLink(link.url, `${link.label} · ${link.provider}`)}</li>`).join("")}</ul>
+        </details>` : ""}
+
+        <nav class="related" aria-label="More guides">
+          ${next.map((item) => `<a href="#${item.slug}" class="text-link">${escapeHtml(item.title)} <span aria-hidden="true">↗</span></a>`).join("")}
+        </nav>
+      </article>`;
+
+    root.querySelectorAll("[data-copy]").forEach((button) => {
+      button.addEventListener("click", () => copyText(button.dataset.copy, "Korean text copied."));
+    });
+    root.querySelector(".checklist").addEventListener("change", (event) => {
+      const box = event.target.closest("[data-check-index]");
+      if (!box) return;
+      const saved = loadChecks();
+      saved[guide.slug] = { ...saved[guide.slug], [box.dataset.checkIndex]: box.checked };
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(saved));
+      } catch {
+        showToast("This browser couldn’t save your checklist.");
+      }
+    });
+  }
+
+  function route(event) {
+    const hash = location.hash.replace(/^#\/?/, "").toLowerCase();
+    const params = new URLSearchParams(location.search);
+    const direct = (location.hash ? hash : params.get("k") || params.get("keyword") || "").trim().toLowerCase();
+    const guide = guides.find((item) => [item.slug, item.epId, item.keyword.toLowerCase()].includes(direct));
+    updateWelcome?.(!guide, !direct, params.get("intro") === "1");
+    if (activeGuide !== guide || !root.querySelector("h1")) {
+      activeGuide = guide;
+      if (guide) renderDetail(guide);
+      else renderHome();
+      document.title = guide ? `${guide.title} · Haechi Seoul Kit` : pageTitle;
+    }
+
+    if (hash === "first-day" || hash === "guides") {
+      const section = document.getElementById(hash);
+      section.scrollIntoView();
+      section.querySelector("h2").focus({ preventScroll: true });
+    } else if (event) {
+      window.scrollTo(0, 0);
+      if (guide) root.querySelector("h1").focus({ preventScroll: true });
+      else root.focus({ preventScroll: true });
     }
   }
 
-  initHeaderAndFooter();
+  const brand = document.getElementById("brand-name");
+  brand.textContent = cfg.brandName || brand.textContent;
+  const socialLinks = document.getElementById("social-links");
+  const socials = [["YouTube", cfg.socials.youtube], ["TikTok", cfg.socials.tiktok], ["Instagram", cfg.socials.instagram]];
+  socialLinks.innerHTML = socials.filter(([, url]) => url).map(([label, url]) => externalLink(url, label)).join("");
+  socialLinks.hidden = !socialLinks.hasChildNodes();
+  document.querySelector(".skip-link").addEventListener("click", (event) => {
+    event.preventDefault();
+    root.focus();
+  });
+  document.querySelector(".shell").addEventListener("click", (event) => {
+    const anchor = event.target.closest('a[href^="#"]');
+    if (anchor && anchor.hash === location.hash && ["#/", "#first-day", "#guides"].includes(anchor.hash)) {
+      event.preventDefault();
+      route(event);
+    }
+  });
+  share.addEventListener("click", () => copyText(location.href, "Link copied."));
   window.addEventListener("hashchange", route);
   route();
 })();

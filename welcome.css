@@ -1,0 +1,357 @@
+.footer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem 1.2rem;
+}
+
+.welcome-replay {
+  border: 0;
+  padding: 0;
+  background: none;
+  text-align: left;
+}
+
+@property --welcome-fan-spread {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+.welcome {
+  --welcome-length: 4200ms;
+  --welcome-flick-length: 3500ms;
+  --alley: url("assets/seoul-alley.webp");
+  --fan-edge: 1% 76%, 2% 63%, 6% 49%, 12% 37%, 20% 26%, 29% 17%, 39% 11%, 50% 9%,
+    61% 11%, 71% 17%, 80% 26%, 88% 37%, 94% 49%, 98% 63%, 99% 76%;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: transparent;
+  color: var(--ink);
+}
+
+.welcome::backdrop { background: transparent; }
+html:has(.welcome[open]) { overflow: hidden; }
+
+.welcome-screen {
+  position: relative;
+  display: grid;
+  width: 100%;
+  height: 100%;
+  place-items: center;
+  isolation: isolate;
+  background:
+    linear-gradient(#fffaf155, #fffaf155),
+    url("assets/hanji-grain.webp"),
+    radial-gradient(ellipse at 52% 40%, var(--page), var(--paper) 72%, #e6d7c0);
+}
+
+.welcome-screen::before {
+  position: absolute;
+  inset: 1rem;
+  z-index: -1;
+  border: 1px solid var(--rule);
+  outline: 1px solid var(--rule);
+  outline-offset: -.32rem;
+  content: "";
+}
+
+.welcome-screen::after {
+  position: absolute;
+  inset: 1rem auto auto 1rem;
+  z-index: -1;
+  width: .8rem;
+  height: calc(100% - 2rem);
+  border-right: 1px solid var(--rule);
+  background-color: #e9dbc8;
+  background-image: var(--lattice);
+  background-position: center top;
+  background-size: 24px 24px;
+  content: "";
+}
+
+.welcome-skip {
+  position: absolute;
+  top: max(2rem, env(safe-area-inset-top));
+  right: max(2rem, env(safe-area-inset-right));
+  z-index: 3;
+  background: var(--page);
+}
+
+.welcome-layout {
+  display: grid;
+  width: min(100% - 3rem, 49rem, 122vh);
+  place-items: center;
+  padding-top: .8rem;
+}
+
+.welcome-stage {
+  --walk-start-left: 33%;
+  --walk-start-width: 38%;
+  --paper-edge: 55%;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1.64;
+}
+
+.welcome-oval {
+  position: absolute;
+  inset: auto 18% 8% 15%;
+  height: 8%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #8a6c4324, #8a6c4300 70%);
+}
+
+.welcome-fan {
+  position: absolute;
+  inset: -7% 18% 31% 14%;
+  transform: rotate(18deg);
+  transform-origin: 50% 96%;
+  filter: drop-shadow(0 .42rem .55rem #68492436);
+}
+
+.welcome-fan-paper, .welcome-ribs, .welcome-leaf, .welcome-alley {
+  position: absolute;
+  inset: 0;
+}
+
+.welcome-fan-paper {
+  --welcome-fan-spread: 0deg;
+  mask-image: conic-gradient(at 50% 96%,
+    #000 0 var(--welcome-fan-spread), transparent var(--welcome-fan-spread) calc(1turn - var(--welcome-fan-spread)),
+    #000 calc(1turn - var(--welcome-fan-spread)));
+}
+
+.welcome-fan-guard {
+  position: absolute;
+  left: 50%;
+  bottom: 4%;
+  width: 7.8%;
+  height: 67%;
+  translate: -50% 0;
+  clip-path: polygon(7% 3%, 20% 0, 85% 0, 95% 2%, 99% 7%, 63% 97%, 52% 100%, 37% 97%, 0 9%);
+  background:
+    linear-gradient(#69432360, transparent 8%),
+    conic-gradient(from -.4deg at 50% 100%,
+      #c19356 0 2.7deg, #9d6939 2.7deg 3deg, #daaa6b 3deg 4.3deg,
+      #654425 4.3deg 4.7deg, #ba8646 4.7deg 5.9deg, #79512e 5.9deg 6.4deg,
+      #966335 6.4deg 8deg, #79512e 8deg 180deg, #5f3b1e 180deg 353deg,
+      #754823 353deg 354deg, #b98248 354deg 355.5deg,
+      #82542d 355.5deg 356deg, #e6b779 356deg 358deg, #deb074 358deg);
+}
+
+.welcome-ribs {
+  background: repeating-conic-gradient(from -90deg at 50% 96%, #5f432c 0 .9deg, #b38555 1deg 2.2deg, transparent 2.2deg 7.5deg);
+  clip-path: polygon(50% 96%, var(--fan-edge));
+}
+
+.welcome-leaf {
+  background: #bd8b58;
+  clip-path: polygon(var(--fan-edge), 67% 89%, 64% 85%, 59% 82%, 54% 81%, 46% 81%, 41% 82%, 36% 85%, 33% 89%);
+}
+
+.welcome-alley {
+  inset: .8%;
+  background: linear-gradient(#ffedca18, #91613922), var(--alley) center 53% / cover;
+  clip-path: inherit;
+}
+
+.welcome-alley::after {
+  position: absolute;
+  inset: 0;
+  background: repeating-conic-gradient(from -90deg at 50% 96%,
+    #532b1a32 0 .8deg, #2f21150a 1deg 2.1deg, #fff6dd33 2.9deg 3.5deg, transparent 4.5deg 7.5deg);
+  content: "";
+}
+
+.welcome-haechi {
+  position: absolute;
+  z-index: 1;
+  width: 34%;
+  height: auto;
+  left: 18%;
+  bottom: 8%;
+  transform-origin: 88% 61%;
+  filter: drop-shadow(0 .4rem .4rem #68451f24);
+}
+
+.welcome-walk-path {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  visibility: hidden;
+}
+
+.welcome-walker {
+  position: absolute;
+  left: var(--walk-start-left);
+  top: 90%;
+  width: var(--walk-start-width);
+  aspect-ratio: 1;
+  translate: -50% -95%;
+  overflow: hidden;
+}
+
+.welcome-walker::before {
+  position: absolute;
+  top: 90%;
+  left: 35%;
+  width: 45%;
+  height: 10%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #5b402a42, transparent 68%);
+  content: "";
+}
+
+.welcome-walk-frames {
+  position: relative;
+  display: block;
+  width: 600%;
+  max-width: none;
+  height: auto;
+}
+
+.welcome-hinge {
+  position: absolute;
+  z-index: 2;
+  width: 2%;
+  aspect-ratio: 1;
+  top: 66%;
+  left: 48%;
+  translate: -50% -50%;
+  border: 1px solid #4f351f;
+  border-radius: 50%;
+  background: radial-gradient(circle, #f2d3a3 10%, #aa7446 40%, #6d442a 75%);
+}
+
+.welcome-caption { margin-top: .25rem; text-align: center; }
+.welcome-caption p { color: var(--brick); font-size: .94rem; font-weight: 700; }
+.welcome-caption h2 {
+  margin-top: .35rem;
+  font-size: clamp(2.5rem, 6vw, 4.3rem);
+  line-height: .98;
+  letter-spacing: -.055em;
+}
+
+.welcome-portal {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  opacity: 0;
+  background: var(--alley) 56% 53% / cover;
+  pointer-events: none;
+}
+
+.welcome[open] .welcome-screen { animation: welcome-exit var(--welcome-length) linear both; }
+.welcome[open] .welcome-fan { animation: welcome-flick var(--welcome-flick-length) both; }
+.welcome[open] .welcome-fan-paper { animation: welcome-unfold var(--welcome-flick-length) both; }
+.welcome[open] .welcome-fan-guard { animation: welcome-guard var(--welcome-flick-length) both; }
+.welcome[open] .welcome-haechi { animation: welcome-greet var(--welcome-flick-length) both; }
+.welcome[open] .welcome-walk-path { animation: welcome-paper-edge var(--welcome-length) step-end both; }
+.welcome[open] .welcome-walker { animation: welcome-walk var(--welcome-length) linear both; }
+.welcome[open] .welcome-walk-frames { animation: welcome-steps var(--welcome-length) step-end both; }
+.welcome[open] .welcome-hinge { animation: welcome-release var(--welcome-flick-length) both; }
+.welcome[open] .welcome-portal { animation: welcome-through-painting var(--welcome-length) both; }
+
+@keyframes welcome-flick {
+  0%, 14% { transform: rotate(18deg); }
+  20% { transform: rotate(31deg); animation-timing-function: cubic-bezier(.27, 0, .28, 1); }
+  26% { transform: rotate(-7deg); }
+  30% { transform: rotate(2deg); }
+  35%, 100% { transform: rotate(0); }
+}
+
+@keyframes welcome-unfold {
+  0%, 20% { --welcome-fan-spread: 0deg; opacity: 0; }
+  22% { --welcome-fan-spread: 9deg; opacity: 1; animation-timing-function: cubic-bezier(.26, .08, .22, 1); }
+  26%, 100% { --welcome-fan-spread: 87deg; opacity: 1; }
+}
+
+@keyframes welcome-guard {
+  0%, 22% { opacity: 1; }
+  24%, 100% { opacity: 0; }
+}
+
+@keyframes welcome-greet {
+  0%, 14% { transform: rotate(0) scale(1); }
+  20% { transform: rotate(4deg) scale(.99); }
+  26% { transform: rotate(-5deg) scale(1.02); }
+  35%, 100% { transform: rotate(0) scale(1); }
+  44% { opacity: 1; animation-timing-function: step-end; }
+  45%, 100% { opacity: 0; }
+}
+
+@keyframes welcome-paper-edge {
+  0% { visibility: hidden; clip-path: inset(0); }
+  37.5% { visibility: visible; clip-path: inset(0); }
+  71%, 100% { visibility: visible; clip-path: inset(0 0 calc(100% - var(--paper-edge)) 0); }
+}
+
+@keyframes welcome-walk {
+  0%, 39% { left: var(--walk-start-left); top: 90%; width: var(--walk-start-width); }
+  44% { left: 37%; top: 90%; width: var(--walk-start-width); }
+  50% { left: 43%; top: 87%; width: 34%; }
+  57% { left: 49%; top: 78%; width: 27%; }
+  64% { left: 52%; top: 66%; width: 21%; }
+  70% { left: 54%; top: var(--paper-edge); width: 15.5%; }
+  76% { left: 56%; top: 47%; width: 11.5%; opacity: 1; }
+  84%, 100% { left: 58%; top: 40%; width: 7%; opacity: 0; }
+}
+
+/* The image strip has six equal cells. Each step holds one pose. */
+@keyframes welcome-steps {
+  0% { transform: translateX(0); }
+  42.5% { transform: translateX(-16.6667%); }
+  47%, 61%, 75% { transform: translateX(-33.3333%); }
+  50.5%, 64.5%, 78.5% { transform: translateX(-50%); }
+  54%, 68%, 82% { transform: translateX(-66.6667%); }
+  57.5%, 71.5%, 85.5%, 100% { transform: translateX(-83.3333%); }
+}
+
+@keyframes welcome-release {
+  0%, 49% { opacity: 1; }
+  64%, 100% { opacity: 0; }
+}
+
+@keyframes welcome-through-painting {
+  0%, 74% { opacity: 0; clip-path: circle(4% at 55% 43%); transform: scale(1.1); }
+  82% { opacity: 1; clip-path: circle(13% at 55% 43%); }
+  96%, 100% { opacity: 1; clip-path: circle(110% at 55% 43%); transform: scale(1); }
+}
+
+@keyframes welcome-exit {
+  0%, 92% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@media (max-width: 740px) {
+  .welcome { --alley: url("assets/seoul-alley-small.webp"); }
+  .welcome-screen::before { inset: .55rem; }
+  .welcome-screen::after { inset: .55rem auto auto .55rem; width: .55rem; height: calc(100% - 1.1rem); }
+  .welcome-skip { top: 1.4rem; right: 1.4rem; }
+  .welcome-layout { width: min(100% - 2rem, 122vh); }
+}
+
+@media (max-width: 740px) and (orientation: portrait) {
+  .welcome-stage {
+    --walk-start-left: 30%;
+    --walk-start-width: 45%;
+    --paper-edge: 58%;
+    aspect-ratio: 1.27;
+  }
+  .welcome-fan { inset: 1% 10% 29.5% 5%; }
+  .welcome-haechi { left: 12%; width: 40%; }
+  .welcome-hinge { top: 67.7%; left: 47.5%; }
+  .welcome-caption { margin-top: .55rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .welcome, .welcome-replay { display: none; }
+}
