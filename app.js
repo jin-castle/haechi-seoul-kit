@@ -4,6 +4,7 @@
   const root = document.getElementById("app-root");
   const toast = document.getElementById("toast");
   const share = document.getElementById("share-btn");
+  const updateWelcome = window.createHaechiWelcome?.(root);
   const pageTitle = document.title;
   const storageKey = "haechi_seoul_kit_checks_v1";
   const categories = [
@@ -270,6 +271,7 @@
     const params = new URLSearchParams(location.search);
     const direct = (location.hash ? hash : params.get("k") || params.get("keyword") || "").trim().toLowerCase();
     const guide = guides.find((item) => [item.slug, item.epId, item.keyword.toLowerCase()].includes(direct));
+    updateWelcome?.(!guide, !direct, params.get("intro") === "1");
     if (activeGuide !== guide || !root.querySelector("h1")) {
       activeGuide = guide;
       if (guide) renderDetail(guide);

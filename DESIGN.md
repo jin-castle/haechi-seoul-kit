@@ -22,3 +22,11 @@ Warm cream pages carry a low-contrast mulberry-fiber texture. The hero mounts th
 - Reference for the patchwork composition [V&A on jogakbo](https://www.vam.ac.uk/articles/jogakbo-traditional-korean-patchwork)
 - Reference for floral lattice motifs [Korean Ministry of Culture, Sports and Tourism on changho](https://www.mcst.go.kr/english/useful/month202509.jsp)
 - Fan illustration prompt used with built-in ImageGen, condensed for reuse. Generate an isolated open hapjukseon with fine paired bamboo ribs, pale handmade hanji, restrained Korean ink-and-wash mountains and a tiny vermilion mark. Use a genuine transparent background and leave out props or type.
+
+## Welcome animation
+
+The homepage opens with a short paper-theater scene. Haechi wears the black gat, orange mane, and mustard backpack from the supplied character sheet. Haechi holds the fan closed for a beat, tilts it back, then flicks it open from the brass pin at the paw. The ribs spread in an arc to reveal the same Seoul alley used on the homepage. Haechi retreats into the picture and the painting fills the screen before the guide opens. The scene uses the existing paper palette, Korean greeting, and floral lattice.
+
+The welcome appears once per browsing session on the homepage. Skip intro is available throughout, Escape closes the scene, and the homepage footer can replay it. Deep links and reduced-motion visitors go directly to the guide. Playback lasts about three and a half seconds and uses no audio.
+
+The mascot asset was made with built-in ImageGen. The supplied model sheet guided the prompt for a single front three-quarter, full-body character with a gentle smile, unobstructed gat and an outstretched paw at chest height. The background is transparent so the unfolding fan can move independently.

@@ -14,8 +14,10 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="welcome.css" />
     <script defer src="config/affiliates.js"></script>
     <script defer src="data/guides.js"></script>
+    <script defer src="welcome.js"></script>
     <script defer src="app.js"></script>
   </head>
   <body>
@@ -40,10 +42,39 @@
       <footer class="footer">
         <div><strong>Haechi Seoul Kit</strong><p>See you around Seoul. <span lang="ko">서울에서 봐요!</span></p></div>
         <div class="social-row" id="social-links" hidden></div>
-        <a href="#/" class="text-link">Back to the start <span aria-hidden="true">↑</span></a>
+        <div class="footer-actions">
+          <button type="button" class="text-link welcome-replay" id="welcome-replay" hidden>Replay welcome</button>
+          <a href="#/" class="text-link">Back to the start <span aria-hidden="true">↑</span></a>
+        </div>
       </footer>
     </div>
 
+    <dialog class="welcome" id="welcome" aria-labelledby="welcome-dialog-title">
+      <div class="welcome-screen">
+        <button type="button" class="button button-quiet welcome-skip" autofocus>Skip intro <span aria-hidden="true">→</span></button>
+        <div class="welcome-layout">
+          <div class="welcome-stage" aria-hidden="true">
+            <div class="welcome-oval"></div>
+            <div class="welcome-fan">
+              <div class="welcome-fan-paper">
+                <div class="welcome-ribs"></div>
+                <div class="welcome-leaf">
+                  <div class="welcome-alley"></div>
+                </div>
+              </div>
+              <span class="welcome-fan-guard"></span>
+            </div>
+            <img class="welcome-haechi" width="594" height="650" alt="" />
+            <span class="welcome-hinge"></span>
+          </div>
+          <div class="welcome-caption">
+            <p lang="ko">서울에 온 걸 환영해요</p>
+            <h2 id="welcome-dialog-title">Come on in.</h2>
+          </div>
+        </div>
+        <div class="welcome-portal" aria-hidden="true"></div>
+      </div>
+    </dialog>
     <div id="toast" class="toast" role="status"></div>
   </body>
 </html>
